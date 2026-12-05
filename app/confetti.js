@@ -1,40 +1,50 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useEffect, useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 
 // A biblioteca só é baixada no navegador, fora do bundle inicial da página.
 const ReactConfetti = dynamic(() => import("react-confetti"), { ssr: false });
 
 const estiloConfetti = { position: "fixed", inset: 0, pointerEvents: "none" };
 
+const consultaMenosMovimento = "(prefers-reduced-motion: reduce)";
+
+function assinarResize(callback) {
+  window.addEventListener("resize", callback);
+  return () => window.removeEventListener("resize", callback);
+}
+
+function assinarMenosMovimento(callback) {
+  const media = window.matchMedia(consultaMenosMovimento);
+  media.addEventListener("change", callback);
+  return () => media.removeEventListener("change", callback);
+}
+
+const lerLargura = () => window.innerWidth;
+const lerAltura = () => window.innerHeight;
+const lerMenosMovimento = () =>
+  window.matchMedia(consultaMenosMovimento).matches;
+const noServidor = () => null;
+
 export default function Confetti() {
-  const [tamanho, setTamanho] = useState(null);
+  const largura = useSyncExternalStore(assinarResize, lerLargura, noServidor);
+  const altura = useSyncExternalStore(assinarResize, lerAltura, noServidor);
+  // Respeita quem prefere menos animações (e economiza CPU/bateria).
+  const menosMovimento = useSyncExternalStore(
+    assinarMenosMovimento,
+    lerMenosMovimento,
+    noServidor,
+  );
   const [ativo, setAtivo] = useState(true);
 
-  useEffect(() => {
-    // Respeita quem prefere menos animações (e economiza CPU/bateria).
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      setAtivo(false);
-      return;
-    }
-
-    function atualizarTamanho() {
-      setTamanho({ width: window.innerWidth, height: window.innerHeight });
-    }
-
-    atualizarTamanho();
-    window.addEventListener("resize", atualizarTamanho);
-    return () => window.removeEventListener("resize", atualizarTamanho);
-  }, []);
-
-  // Desmonta o canvas e o listener de resize quando a animação termina.
-  if (!ativo || !tamanho) return null;
+  // Desmonta o canvas quando a animação termina.
+  if (!ativo || menosMovimento !== false || largura === null) return null;
 
   return (
     <ReactConfetti
-      width={tamanho.width}
-      height={tamanho.height}
+      width={largura}
+      height={altura}
       recycle={false}
       numberOfPieces={400}
       onConfettiComplete={() => setAtivo(false)}

@@ -51,7 +51,11 @@ const estiloMain = {
   fontFamily: "system-ui, sans-serif",
 };
 
-const estiloDescricao = { maxWidth: "40rem", fontSize: "1.25rem", lineHeight: 1.5 };
+const estiloDescricao = {
+  maxWidth: "40rem",
+  fontSize: "1.25rem",
+  lineHeight: 1.5,
+};
 
 export default function Home() {
   return (
